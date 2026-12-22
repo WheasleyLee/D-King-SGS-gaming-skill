@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 
 test('mock DOM: history cap, draft, confirmation, new game',async()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  const element=()=>({
+  const element=()=>({append(){},
     set value(v){this.text=String(v)},get value(){return this.text||''},
     click(){return this.onclick()},getContext(){return {drawImage(){}}},
     toDataURL(){return 'data:image/jpeg;base64,YQ=='}
@@ -22,15 +22,19 @@ test('mock DOM: history cap, draft, confirmation, new game',async()=>{
   ui.sample.click()
   assert.match(ui.out.textContent,/补充/)
   for(let i=0;i<6;i++)ui.save.click()
+  ui.self.value='丁姝'
+  ui.roster.oninput()
   ui.file.onchange({target:{files:[{}]}})
   await new Promise(resolve=>setImmediate(resolve))
   ui.hand.value='闪'
   await ui.ai.click()
+  assert.equal(payload.lineup.self,'丁姝')
   assert.equal(payload.history.length,5)
   assert.equal(ui.hand.value,'闪')
   ui.apply.click()
   ui.go.click()
   assert.match(ui.out.textContent,/暂缓/)
   ui.newgame.click()
+  assert.equal(ui.self.value,'')
   assert.equal(ui.history.textContent+ui.hand.value+ui.result.textContent,'')
 })

@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises'
 const routes = new Map([
   ['/', 'index.html'],
   ['/index.html', 'index.html'],
-  ...['app.js','advice.js','match.js','style.css'].map(file => ['/src/'+file, 'src/'+file])
+  ...['app.js','advice.js','match.js','heroes.js','tracker.js','style.css'].map(file => ['/src/'+file, 'src/'+file])
 ])
 createServer(async (req,res) => {
   res.setHeader('Cache-Control','no-store')

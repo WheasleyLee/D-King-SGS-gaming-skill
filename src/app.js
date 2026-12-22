@@ -1,3 +1,5 @@
+import {heroes,seats,lookup,context,updates} from './heroes.js'
+import {estimate} from './tracker.js'
 import { advise } from './advice.js'
 import { match } from './match.js'
 
@@ -46,14 +48,14 @@ $('take').onclick=()=>{if(guess.length){$('hand').value=guess.join(' ');stale()}
 $('sample').onclick=()=>{stop();discard();clearState();boxes=[];guess=[];c.hidden=true;$('status').textContent='模拟局面 · 无截图';['农民','自己出牌',2,4,'杀 闪 桃 无中生有 决斗','队友剩 1 点体力，地主 3 点体力，手牌 4 张'].forEach((x,i)=>$(['role','phase','hp','maxhp','hand','info'][i]).value=x);$('go').click()}
 
 function readState() {
-  const fields = ['role','phase','hp','maxhp','hand','quota','reach','info']
+  const fields = [...Object.keys(seats),'role','phase','hp','maxhp','hand','quota','reach','info']
   return Object.fromEntries(fields.map(key => [key, $(key).value.trim()]))
 }
-$('go').onclick=()=>{$('out').textContent='本次核对结果 · '+$('phase').value+'\n'+advise(readState())}
-$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info','quota','reach'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充','剩余出杀次数','合法杀目标'][i]+'：'+$(k).value).join('\n');q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
+$('go').onclick=()=>{$('out').textContent='本次核对结果 · '+$('phase').value+'\n'+advise(readState())+'\n'+context(lineup())}
+$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info','quota','reach'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充','剩余出杀次数','合法杀目标'][i]+'：'+$(k).value).join('\n')+'\n'+context(lineup());q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
 
 const records=[]
-const labels={role:'身份',phase:'阶段',hp:'体力',maxhp:'上限',hand:'手牌',quota:'出杀余量',reach:'合法杀目标',info:'补充'}
+const labels={...seats,role:'身份',phase:'阶段',hp:'体力',maxhp:'上限',hand:'手牌',quota:'出杀余量',reach:'合法杀目标',info:'补充'}
 const describe=state=>Object.entries(labels).map(([key,name])=>name+'：'+(state[key]||'未知')).join(' · ')
 let candidate,revision=0,ready=false
 function discard(){
@@ -78,6 +80,9 @@ $('save').onclick=()=>{
 $('newgame').onclick=()=>{
   stop();discard();clearState()
   records.length=0
+  for(const key of [...Object.keys(seats),'card','initial','seen','pool','opponent'])$(key).value=''
+  $('chance').textContent=''
+  renderRoster()
   $('history').textContent=''
   $('promptbox').value=''
   c.hidden=true
@@ -103,7 +108,7 @@ $('ai').onclick=async()=>{
     snap.height=Math.max(1,Math.round(raw.height*scale))
     snap.getContext('2d').drawImage(raw,0,0,snap.width,snap.height)
     const response=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({image:snap.toDataURL('image/jpeg',0.9),history:records})})
+      body:JSON.stringify({lineup:lineup(),image:snap.toDataURL('image/jpeg',0.9),history:records})})
     const data=await response.json()
     if(id!==revision)return
     if(!response.ok){$('result').textContent=data.error;return}
@@ -119,3 +124,35 @@ $('apply').onclick=()=>{
   $('apply').hidden=true
   stale()
 }
+
+function lineup(){
+  return Object.fromEntries(Object.keys(seats).map(k=>[k,$(k).value.trim()]))
+}
+function renderRoster(){
+  const box=$('hints')
+  box.textContent=''
+  for(const [key,name] of Object.entries(lineup())){
+    if(!name)continue
+    const entry=lookup(name)
+    if(!entry){
+      box.append(seats[key]+'：暂无此版本，请在补充栏写明技能。\n')
+      continue
+    }
+    const [version,skills,hint,url]=entry
+    const link=document.createElement('a')
+    link.href=url
+    link.target='_blank'
+    link.rel='noopener noreferrer'
+    link.textContent=[seats[key],version,updates[version],skills,'查来源 ↗'].filter(Boolean).join(' · ')
+    box.append(link,hint+'\n')
+  }
+}
+for(const [name,skills] of heroes){
+  const option=document.createElement('option')
+  option.value=name
+  option.label=[updates[name],skills].filter(Boolean).join(' · ')
+  $('options').append(option)
+}
+$('roster').oninput=()=>{discard();renderRoster()}
+$('calc').onclick=estimate
+$('ledger').oninput=()=>{$('chance').textContent=''}

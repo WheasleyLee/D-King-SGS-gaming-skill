@@ -1,3 +1,4 @@
+import {context} from './src/heroes.js'
 export function config(env) {
   const base = new URL(env.SGS_BASE_URL || 'https://api.openai.com/v1')
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash)
@@ -7,7 +8,7 @@ export function config(env) {
 }
 
 const fields = ['role','phase','hp','maxhp','hand','info','quota','reach']
-export async function analyze({image,history}, settings, send=fetch) {
+export async function analyze({image,history,lineup={}}, settings, send=fetch) {
   if (!settings.key || !settings.model) throw Error('未配置模型')
   if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(image) ||
       !Array.isArray(history) || history.length>5 || JSON.stringify(history).length>16000)
@@ -24,7 +25,7 @@ export async function analyze({image,history}, settings, send=fetch) {
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+settings.key},
     body:JSON.stringify({model:settings.model,messages:[
       {role:'system',content:instructions},
-      {role:'user',content:[{type:'text',text:'已确认的历史记录 '+JSON.stringify(history)},
+      {role:'user',content:[{type:'text',text:'用户标注的当前座次与核对项（不代表技能已发动，冲突时要求确认）：'+context(lineup)+'。已确认的历史记录 '+JSON.stringify(history)},
         {type:'image_url',image_url:{url:image}}]}
     ]})
   })

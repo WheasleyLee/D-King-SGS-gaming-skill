@@ -1,8 +1,12 @@
-export function advise({role,phase:p,hp:h,maxhp:m,hand,quota,reach}) {
+import {special} from './heroes.js'
+export function advise(state) {
+  const {role,phase:p,hp:h,maxhp:m,hand,quota,reach}=state
   if(!["地主","农民"].includes(role)||!["自己出牌","响应杀","响应决斗","自己濒死","队友濒死"].includes(p))return "请核对身份和阶段。"
   const a=hand.split(/[、，,\s]+/),has=n=>a.includes(n),kill=a.some(x=>['杀','雷杀','火杀'].includes(x)),farmer=role==='农民'
   if(!h||!m||!hand||hand.includes('?')||hand.includes('？')||+h>+m||+m<1||![+h,+m].every(Number.isInteger))return '请补齐体力和手牌，核对所有问号。无手牌可填“无”。'
   if((+h<=0)!=(p==='自己濒死'))return '请核对体力和濒死阶段。'
+  const exception=special(state)
+  if(exception)return exception
   if(p==='自己濒死')return '需要回复 '+(1-h)+' 点才能脱离濒死。'+(has('酒')?'可先用酒自救，保留桃的救援能力。':has('桃')?'先用桃自救。':'检查救援技能或等待他人救援。')
   if(p==='队友濒死')return !farmer?'地主没有队友，请核对身份。':has('桃')?'若能救回队友，优先出桃保留队友行动机会。':'酒无法救队友，检查救援技能。'
   if(p==='响应杀')return has('闪')?'优先出闪避免伤害，确认是否需要多张闪。':'没看到闪，检查防具和转化技能。'

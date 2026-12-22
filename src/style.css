@@ -25,3 +25,10 @@ button:disabled{opacity:.45;cursor:default}
 #history,#result:not(:empty){margin-top:14px;font-size:15px;line-height:1.9}
 #result:not(:empty){background:#f3f6ef;padding:14px;border-radius:10px}
 @media(max-width:850px){main{display:block}section{padding:14px}body{margin:18px auto}}
+#roster{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#roster input{width:100%;margin:0;padding:8px}
+#hints{font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+a{color:#126451}
+#hints a{display:block;margin:10px 0 2px}
+#ledger label{display:inline-block;margin-right:8px}
+#ledger input{width:84px}
