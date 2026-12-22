@@ -612,27 +612,6 @@ export function context(state){
     return [seat+' · '+name+'（'+skills+'）请核对：'+hint]
   }).join('\n')
 }
-export function special(state){
-  const name=lookup(state.self)?.[0]
-  const table=Object.keys(seats).map(key=>lookup(state[key])?.[0])
-  if(state.phase==='队友濒死'&&state.role==='地主')return ''
-  if(state.phase==='队友濒死'||state.phase==='自己濒死'){
-    const checks=[]
-    if(table.includes('星马岱'))checks.push('先查隐锋是否令濒死者本回合不能回复。若已禁回复，桃或酒无法回血。')
-    if(table.includes('界朱治'))checks.push('先核对濒死者是否持有安国标记，等移标与回复结算后再判断是否还需救援。')
-    if(name==='丁姝')checks.push('如仍需救援且允许用桃，核对照抚是否可用、弃光手牌是否值得。')
-    if(name==='神赵云')checks.push('若允许用桃，检查龙魂可转化的红桃牌。')
-    if(checks.length)return checks.join(' ')
-  }
-  if(name==='神赵云'&&state.phase==='响应杀'&&!state.hand.includes('闪'))
-    return '检查龙魂是否可将梅花转为闪，使用两张前核对额外弃牌效果。'
-  if(name==='丁姝'&&state.phase==='响应杀'&&!state.hand.includes('闪')&&state.hand!=='无')
-    return '若本回合照抚未用、允许使用闪且能弃光手牌，可考虑照抚转闪。先比较弃光代价与本次伤害。'
-  if(name==='魔曹植'&&state.phase==='自己出牌'&&Number(state.quota)===0&&state.quota!==''&&state.hand.includes('杀'))
-    return '先确认维清翻面效果。若本回合已生效且杀为梅花，可突破次数与距离，仍须检查其他目标限制。否则按通常次数处理。'
-  return ''
-}
-
 // Count alternate editions once. A paired hero is one playable entry.
 export function baseName(name){
   return normalize(name).replace(/^(?:SP|界|神|星|势|谋|魔|骥|友|玄|标|仲帝)/,'')

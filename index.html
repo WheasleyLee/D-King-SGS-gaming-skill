@@ -1,6 +1,6 @@
 <!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>牌局助手 · 手杀斗地主</title>
 <link rel="stylesheet" href="src/style.css">
-<small>手杀斗地主　 /　 本地练习版　0.3.2</small><h1>牌局助手</h1>
+<small>手杀斗地主　 /　 本地练习版　0.3.3</small><h1>牌局助手</h1>
 <main><div><section><b>01　导入画面</b>
 <label class=btn>选择截图<input type=file hidden accept="image/*" id=file></label> <button id=share>共享窗口</button><button id=stop>停止共享</button><button id=sample>示例局面</button>
 <p>也可粘贴截图。共享时只选游戏窗口，每秒刷新。本地模式不上传。请在允许辅助的环境使用。</p>
@@ -26,12 +26,19 @@
 <select id=role aria-label=身份><option value="">身份待核对</option><option>农民</option><option>地主</option></select>
 <select id=phase aria-label=阶段><option value="">阶段待核对</option><option>自己出牌</option><option>响应杀</option><option>响应决斗</option><option>自己濒死</option><option>队友濒死</option></select>
 体力 <input type=number min=-9  id=hp> / <input type=number min=1  id=maxhp>
+<div id=conditions>
+<label>当前回合 <select id=turn><option value="">待确认</option><option>自己</option><option>下家</option><option>上家</option></select></label>
+<label>杀或决斗的对手 <select id=rival><option value="">待确认</option><option>下家</option><option>上家</option></select></label>
+<label>弹窗还需 <select id=demand><option value="">按技能判断</option><option value="1">1 张</option><option value="2">2 张</option></select></label>
+<label>当前回复 <select id=heal><option value="">待确认</option><option>允许</option><option>禁止</option></select></label>
+</div>
+<p>牌名用空格分隔，可带花色，如「红桃杀 ♣闪 方块桃」。响应时只填手里剩余的牌，弹窗数量优先。换阶段后请重新核对条件。</p>
 <textarea id=hand rows=2 placeholder="自己的手牌，用空格分隔，例如 杀 闪 桃 无中生有"></textarea>
 <div>剩余出杀次数 <input type=number min=0 id=quota placeholder="?"> 有合法杀目标 <select id=reach aria-label="有合法杀目标"><option value="">未知</option><option>是</option><option>否</option></select></div>
 <textarea id=info rows=3 placeholder="补充自己和其他人的武将、体力、装备、技能、已用杀次数、当前提示等。保存后供后续 AI 参考。"></textarea>
 <button id=go>查看本地建议</button><button id=copy>复制 AI 分析请求</button>
 <div id=out>请填写当前局面。建议只使用已核对的手牌、身份、体力和阶段。</div>
-<p>本地规则仅覆盖基础牌，假设牌可正常使用。按填写的次数和目标限制主动出杀，不解析自由文本、技能及装备。复杂局面请将复制的请求连同截图发给 AI。</p><textarea hidden readonly id=promptbox rows=6></textarea></section>
+<p>本地规则仅覆盖基础牌，假设牌可正常使用。按填写的次数和目标限制主动出杀，部分技能按所选版本与条件推断，未计入装备和自由文本。复杂局面请将复制的请求连同截图发给 AI。</p><textarea hidden readonly id=promptbox rows=6></textarea></section>
 <section><b>05　对局记录</b><p>仅保留本页最近 5 条文字，刷新清空。请先核对再记录。</p>
 <button id=save>记录当前局面</button><button id=newgame>新对局</button>
 <div id=history aria-live=polite></div></section>

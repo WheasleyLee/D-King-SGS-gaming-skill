@@ -9,7 +9,13 @@ tiny.width=32;tiny.height=24
 let boxes=[],bank=[],guess=[],start=null,timer,stream,epoch=0
 function stale(){$('out').textContent='请核对当前局面后重新分析';$('promptbox').hidden=true}
 document.oninput=stale
-function clearState(){for(let k of ['hand','info','hp','maxhp','quota','reach','role','phase'])$(k).value='';stale()}
+const conditions={turn:'当前回合',rival:'响应对手',demand:'弹窗剩余张数',heal:'回复限制'}
+function resetConditions(){
+  for(const key of Object.keys(conditions))$(key).value=''
+}
+$('phase').onchange=()=>{resetConditions();stale()}
+$('rival').onchange=()=>{$('demand').value='';stale()}
+function clearState(){resetConditions();for(let k of ['hand','info','hp','maxhp','quota','reach','role','phase'])$(k).value='';stale()}
 function stop(){epoch++;clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null}
 $('stop').onclick=()=>{stop();$('status').textContent='共享已停止，保留最后一帧'}
 function draw(){
@@ -48,14 +54,14 @@ $('take').onclick=()=>{if(guess.length){$('hand').value=guess.join(' ');stale()}
 $('sample').onclick=()=>{stop();discard();clearState();boxes=[];guess=[];c.hidden=true;$('status').textContent='模拟局面 · 无截图';['农民','自己出牌',2,4,'杀 闪 桃 无中生有 决斗','队友剩 1 点体力，地主 3 点体力，手牌 4 张'].forEach((x,i)=>$(['role','phase','hp','maxhp','hand','info'][i]).value=x);$('go').click()}
 
 function readState() {
-  const fields = [...Object.keys(seats),'role','phase','hp','maxhp','hand','quota','reach','info']
+  const fields=Object.keys(labels)
   return Object.fromEntries(fields.map(key => [key, $(key).value.trim()]))
 }
 $('go').onclick=()=>{$('out').textContent='本次核对结果 · '+$('phase').value+'\n'+advise(readState())+'\n'+context(lineup())}
-$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。只用手杀版本，排除其他服和国战规则。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info','quota','reach'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充','剩余出杀次数','合法杀目标'][i]+'：'+$(k).value).join('\n')+'\n'+context(lineup());q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
+$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。只用手杀版本，排除其他服和国战规则。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+describe(readState())+'\n'+context(lineup());q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
 
 const records=[]
-const labels={...seats,role:'身份',phase:'阶段',hp:'体力',maxhp:'上限',hand:'手牌',quota:'出杀余量',reach:'合法杀目标',info:'补充'}
+const labels={...seats,...conditions,role:'身份',phase:'阶段',hp:'体力',maxhp:'上限',hand:'手牌',quota:'出杀余量',reach:'合法杀目标',info:'补充'}
 const describe=state=>Object.entries(labels).map(([key,name])=>name+'：'+(state[key]||'未知')).join(' · ')
 let candidate,revision=0,ready=false
 function discard(){
@@ -120,7 +126,8 @@ $('ai').onclick=async()=>{
 }
 $('apply').onclick=()=>{
   if(!candidate)return
-  for(const key of Object.keys(labels))$(key).value=candidate[key]
+  resetConditions()
+  for(const key of ['role','phase','hp','maxhp','hand','quota','reach','info'])$(key).value=candidate[key]??''
   $('apply').hidden=true
   stale()
 }
@@ -153,7 +160,7 @@ for(const [name,skills] of heroes){
   option.label=[updates[name],skills].filter(Boolean).join(' · ')
   $('options').append(option)
 }
-$('roster').oninput=()=>{discard();renderRoster()}
+$('roster').oninput=()=>{resetConditions();discard();renderRoster()}
 $('calc').onclick=estimate
 $('ledger').oninput=()=>{$('chance').textContent=''}
 
@@ -167,6 +174,7 @@ function showMatches(){
     item.textContent=name+'　'+skills
     item.onclick=()=>{
       $($('seat').value).value=name
+      resetConditions()
       discard()
       renderRoster()
       stale()

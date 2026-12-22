@@ -37,7 +37,10 @@ test('mock DOM: history cap, draft, confirmation, new game',async()=>{
   assert.equal(payload.lineup.self,'丁姝')
   assert.equal(payload.history.length,5)
   assert.equal(ui.hand.value,'闪')
+  ui.turn.value='上家'
   ui.apply.click()
+  assert.equal(ui.self.value,'丁姝')
+  assert.equal(ui.turn.value,'')
   ui.go.click()
   assert.match(ui.out.textContent,/暂缓/)
   ui.newgame.click()
