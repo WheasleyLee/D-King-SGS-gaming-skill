@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 
 test('mock DOM: history cap, draft, confirmation, new game',async()=>{
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8')
-  const element=()=>({append(){},
+  const element=()=>({children:[],append(...items){this.children.push(...items)},
     set value(v){this.text=String(v)},get value(){return this.text||''},
     click(){return this.onclick()},getContext(){return {drawImage(){}}},
     toDataURL(){return 'data:image/jpeg;base64,YQ=='}
@@ -19,6 +19,12 @@ test('mock DOM: history cap, draft, confirmation, new game',async()=>{
     return Response.json({state:{role:'地主',phase:'自己出牌',hp:'2',maxhp:'4',hand:'杀',quota:'0',reach:'是',info:''},advice:'建议'})
   }
   await import('../src/app.js')
+  ui.seat.value="next"
+  ui.search.value="星魂"
+  ui.search.oninput()
+  ui.results.children[0].click()
+  assert.equal(ui.next.value,"神姜维")
+  ui.newgame.click()
   ui.sample.click()
   assert.match(ui.out.textContent,/补充/)
   for(let i=0;i<6;i++)ui.save.click()

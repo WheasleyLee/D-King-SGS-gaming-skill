@@ -32,3 +32,9 @@ a{color:#126451}
 #hints a{display:block;margin:10px 0 2px}
 #ledger label{display:inline-block;margin-right:8px}
 #ledger input{width:84px}
+#directory{margin-top:12px;border-top:1px solid #dae4df;padding-top:10px}
+summary{cursor:pointer;color:#146451;font-weight:600}
+#search{width:68%;min-width:160px}
+#count{font-size:13px;color:#506962;margin:6px 0}
+#results{max-height:280px;overflow:auto}
+#results button{display:block;text-align:left;width:98%;font-size:14px}

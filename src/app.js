@@ -1,4 +1,4 @@
-import {heroes,seats,lookup,context,updates} from './heroes.js'
+import {heroes,seats,lookup,context,updates,distinctCount,searchHeroes} from './heroes.js'
 import {estimate} from './tracker.js'
 import { advise } from './advice.js'
 import { match } from './match.js'
@@ -156,3 +156,24 @@ for(const [name,skills] of heroes){
 $('roster').oninput=()=>{discard();renderRoster()}
 $('calc').onclick=estimate
 $('ledger').oninput=()=>{$('chance').textContent=''}
+
+$('summary').textContent='武将图鉴 · '+distinctCount+' 个去重将名 / '+heroes.length+' 个版本'
+function showMatches(){
+  const rows=searchHeroes($('search').value)
+  $('count').textContent=rows.length?'匹配 '+rows.length+' 个版本，点击填入所选座次':'无匹配，请尝试简短的将名或技能名'
+  $('results').textContent=''
+  for(const [name,skills] of rows){
+    const item=document.createElement('button')
+    item.textContent=name+'　'+skills
+    item.onclick=()=>{
+      $($('seat').value).value=name
+      discard()
+      renderRoster()
+      stale()
+      $('directory').open=false
+    }
+    $('results').append(item)
+  }
+}
+$('directory').ontoggle=()=>{if($('directory').open)showMatches()}
+$('search').oninput=showMatches
