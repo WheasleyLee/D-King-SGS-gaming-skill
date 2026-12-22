@@ -1,9 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {heroes,lookup,context,updates,baseName,distinctCount,searchHeroes} from '../src/heroes.js'
+import {readFileSync} from "node:fs"
+import {mobileIndex,heroes,lookup,context,updates,baseName,distinctCount,searchHeroes} from '../src/heroes.js'
 import {advise} from '../src/advice.js'
 test('each entry has distinct version, source and skill',()=>{
-  assert.ok(heroes.length>=382)
+  assert.ok(heroes.length===588)
   for(const row of heroes){
     assert.equal(lookup(row[0]),row)
     assert.ok(row[1]&&row[2])
@@ -32,7 +33,7 @@ test('check recovery restrictions and rescue triggers before recommending peach'
 })
 
 test('coverage counts distinct names, not editions',()=>{
-  assert.equal(distinctCount,246)
+  assert.equal(distinctCount,369)
   assert.ok(distinctCount>=200)
   assert.equal(baseName('SP·孙策'),baseName('界孙策'))
   assert.equal(baseName('卧龙诸葛'),baseName('谋诸葛亮'))
@@ -41,12 +42,14 @@ test('coverage counts distinct names, not editions',()=>{
 })
 test('unique mobile source IDs and explicit community exceptions',()=>{
   const ids=new Set()
-  for(const [name,skills,hint,url] of heroes){
+  for(const [name,skills,hint,url] of mobileIndex){
     const page=new URL(url)
-    if(['苏越','SP孙策'].includes(name)){
+    if(['阳球','朱绩','SP孙策'].includes(name)){
+      assert.equal(decodeURI(url),'https://wiki.biligame.com/msgs/'+name)
       assert.match(hint,/社区资料/)
       continue
     }
+    assert.equal(page.protocol,"https:")
     assert.match(page.hostname,/^(www|wwwtest)\.sanguosha\.cn$/)
     const id=page.pathname.match(/hero-detail-(\d+)\.html$/)?.[1]
     assert.ok(id&&!ids.has(id),name)
@@ -66,4 +69,19 @@ test('new heroes reach lineup context with distinct skill sets',()=>{
   const prompt=context({self:'神姜维',next:'势钟会',last:'文鸯'})
   assert.match(prompt,/星魂[\s\S]+肆恣[\s\S]+却敌/)
   assert.doesNotMatch(prompt,/未收录/)
+})
+
+test('exact match to mobile catalog plus the documented release',()=>{
+  const names=readFileSync(new URL('./fixtures/mobile-2026-12-23.txt',import.meta.url),'utf8').trim().split(/\r?\n/)
+  assert.equal(new Set(names).size,588)
+  assert.deepEqual(mobileIndex.map(([name])=>name).sort(),[...names,'SP孙策'].sort())
+  assert.deepEqual(mobileIndex.filter(row=>!heroes.includes(row)).map(row=>row[0]),['国战于禁'])
+  for(const name of ['许劭','界张春华','界徐庶','国战于禁'])assert.equal(lookup(name),undefined)
+  assert.doesNotMatch(context({self:'国战于禁'}),/节钺|军令/)
+})
+test('differentiate recent and similarly named mobile skills',()=>{
+  for(const [name,skill] of Object.entries({'阳球':'扫奸','星·法正':'藏铗','朱绩':'竭逐','SP孙策':'连讨','苏越':'筑殿','马腾':'雄异','马云騄':'凤魄','司马伷':'避锋','司马懿':'鬼才','势小乔':'合韵','界曹仁':'解围','谋徐晃':'势迫'})){
+    assert.ok(lookup(name)[1].split('、').includes(skill),name)
+  }
+  assert.doesNotMatch(lookup('阳球')[1],/藏铗/)
 })

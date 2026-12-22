@@ -52,7 +52,7 @@ function readState() {
   return Object.fromEntries(fields.map(key => [key, $(key).value.trim()]))
 }
 $('go').onclick=()=>{$('out').textContent='本次核对结果 · '+$('phase').value+'\n'+advise(readState())+'\n'+context(lineup())}
-$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info','quota','reach'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充','剩余出杀次数','合法杀目标'][i]+'：'+$(k).value).join('\n')+'\n'+context(lineup());q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
+$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。只用手杀版本，排除其他服和国战规则。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info','quota','reach'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充','剩余出杀次数','合法杀目标'][i]+'：'+$(k).value).join('\n')+'\n'+context(lineup());q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
 
 const records=[]
 const labels={...seats,role:'身份',phase:'阶段',hp:'体力',maxhp:'上限',hand:'手牌',quota:'出杀余量',reach:'合法杀目标',info:'补充'}
@@ -135,7 +135,7 @@ function renderRoster(){
     if(!name)continue
     const entry=lookup(name)
     if(!entry){
-      box.append(seats[key]+'：暂无此版本，请在补充栏写明技能。\n')
+      box.append(seats[key]+(name==='国战于禁'?'：国战专用，请重新选择。':'：未收录此手杀版本，请核对客户端技能。')+'\n')
       continue
     }
     const [version,skills,hint,url]=entry
