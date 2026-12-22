@@ -1,0 +1,20 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>牌局助手 · 手杀斗地主</title>
+<link rel="stylesheet" href="src/style.css">
+<small>手杀斗地主　 /　 本地练习版　0.1.0</small><h1>牌局助手</h1>
+<section><b>01　导入画面</b>
+<label class=btn>选择截图<input type=file hidden accept="image/*" id=file></label> <button id=share>共享窗口</button><button id=stop>停止共享</button><button id=sample>示例局面</button>
+<p>也可粘贴截图。共享时只选游戏窗口，每秒刷新。画面只在本页处理。请在允许辅助的环境使用。</p>
+<video hidden muted playsinline id=v></video><canvas id=c hidden></canvas>
+<div id=status>等待截图，也可直接填写下方局面。</div>
+<p>可选识别训练：从左上向右下框选一张牌的牌名，输入名称。后续在相同位置匹配，手牌移动需重新框选。只框文字，避免包含花色。刷新页面清空样本。</p>
+<button id=take>用候选替换手牌</button><button id=reset>清除框选</button><button id=wipe>清空样本</button></section>
+<section><b>02　核对当前局面</b>
+<select id=role><option>农民</option><option>地主</option></select>
+<select id=phase><option>自己出牌</option><option>响应杀</option><option>响应决斗</option><option>自己濒死</option><option>队友濒死</option></select>
+体力 <input type=number min=-9 value=3 id=hp> / <input type=number min=1 value=4 id=maxhp>
+<textarea id=hand rows=2 placeholder="自己的手牌，用空格分隔，例如 杀 闪 桃 无中生有"></textarea>
+<textarea id=info rows=3 placeholder="补充自己和其他人的武将、体力、装备、技能、已用杀次数、当前提示等。供复制给 AI 时使用。"></textarea>
+<button id=go>查看本地建议</button><button id=copy>复制 AI 分析请求</button>
+<div id=out>请填写当前局面。建议只使用已核对的手牌、身份、体力和阶段。</div>
+<p>本地规则仅覆盖基础牌，假设牌可正常使用。未考虑技能、距离、装备、禁用和出牌次数。复杂局面请将复制的请求连同截图发给 AI。</p><textarea hidden readonly id=promptbox rows=6></textarea></section>
+<script type="module" src="src/app.js"></script></html>
