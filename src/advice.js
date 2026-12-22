@@ -1,4 +1,5 @@
-export function advise({role,phase:p,hp:h,maxhp:m,hand}) {
+export function advise({role,phase:p,hp:h,maxhp:m,hand,quota,reach}) {
+  if(!["地主","农民"].includes(role)||!["自己出牌","响应杀","响应决斗","自己濒死","队友濒死"].includes(p))return "请核对身份和阶段。"
   const a=hand.split(/[、，,\s]+/),has=n=>a.includes(n),kill=a.some(x=>['杀','雷杀','火杀'].includes(x)),farmer=role==='农民'
   if(!h||!m||!hand||hand.includes('?')||hand.includes('？')||+h>+m||+m<1||![+h,+m].every(Number.isInteger))return '请补齐体力和手牌，核对所有问号。无手牌可填“无”。'
   if((+h<=0)!=(p==='自己濒死'))return '请核对体力和濒死阶段。'
@@ -10,6 +11,7 @@ let target=farmer?'地主':'手牌较少、体力较低且可攻击的农民'
   if(has('无中生有'))return '先用无中生有补充手牌，摸牌后重新判断，暂缓决斗。'
   if(has('桃')&&+h<+m&&+h<=1)return '优先吃桃脱离一血，降低下回合被击倒的风险。'
   if(has('过河拆桥')||has('顺手牵羊'))return '若目标合法，先用'+(has('顺手牵羊')?'顺手牵羊':'过河拆桥')+'削弱'+target+'的防御，再判断能否进攻。'
+  if(kill&&(reach==="否"||(quota!=null&&quota!==""&&Number(quota)<=0)))return "暂缓出杀。请核对剩余次数和合法目标，考虑保留手牌。"
   if(kill)return '若有剩余出杀次数且在范围内，考虑杀'+target+'。'+(has('闪')?'保留闪防守。':'缺少闪，注意回合外防御。')
 return '暂无明确进攻建议。保留关键防御牌，检查技能和弃牌上限。'
 }

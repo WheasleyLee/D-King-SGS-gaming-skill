@@ -14,3 +14,14 @@ b{display:block;margin-bottom:8px}
 #status{color:#a24d26}
 input[type=number]{width:66px}
 
+body{max-width:1200px;background:#eef2ee;margin:32px auto}
+main{display:grid;grid-template-columns:1.12fr 1fr;gap:20px}
+main>div{min-width:0}
+section{padding:22px;border:1px solid #dbe5df;box-shadow:0 4px 18px #19403506}
+b{font-size:18px}
+#ai,#save{background:#146451;color:white}
+button:disabled{opacity:.45;cursor:default}
+#result,#history,#provider,#out{white-space:pre-wrap;overflow-wrap:anywhere}
+#history,#result:not(:empty){margin-top:14px;font-size:15px;line-height:1.9}
+#result:not(:empty){background:#f3f6ef;padding:14px;border-radius:10px}
+@media(max-width:850px){main{display:block}section{padding:14px}body{margin:18px auto}}

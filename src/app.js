@@ -7,7 +7,7 @@ tiny.width=32;tiny.height=24
 let boxes=[],bank=[],guess=[],start=null,timer,stream,epoch=0
 function stale(){$('out').textContent='请核对当前局面后重新分析';$('promptbox').hidden=true}
 document.oninput=stale
-function clearState(){for(let k of ['hand','info','hp','maxhp'])$(k).value='';stale()}
+function clearState(){for(let k of ['hand','info','hp','maxhp','quota','reach','role','phase'])$(k).value='';stale()}
 function stop(){epoch++;clearInterval(timer);stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null}
 $('stop').onclick=()=>{stop();$('status').textContent='共享已停止，保留最后一帧'}
 function draw(){
@@ -26,10 +26,10 @@ function frame(src,w,h){
  if(c.width!=w||c.height!=h){boxes=[];start=null}
  c.hidden=false;raw.width=c.width=w;raw.height=c.height=h;r.drawImage(src,0,0);draw()
 }
-async function load(f){if(!f)return;stop();let id=epoch;try{let img=await createImageBitmap(f);if(id===epoch){clearState();frame(img,img.width,img.height)}img.close()}catch{$('status').textContent='无法打开，请选 PNG 或 JPG'}}
+async function load(f){if(!f)return;stop();discard();let id=epoch;try{let img=await createImageBitmap(f);if(id===epoch){clearState();frame(img,img.width,img.height)}img.close()}catch{$('status').textContent='无法打开，请选 PNG 或 JPG'}}
 $('file').onchange=e=>{load(e.target.files[0]);e.target.value=''}
 document.onpaste=e=>{if(e.clipboardData.files.length){e.preventDefault();load(e.clipboardData.files[0])}}
-$('share').onclick=async()=>{stop();let id=epoch;try{
+$('share').onclick=async()=>{stop();discard();let id=epoch;try{
 let s=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false});if(id!==epoch){s.getTracks().forEach(t=>t.stop());return}
 stream=s;v.srcObject=s;s.getVideoTracks()[0].onended=()=>$('stop').click();await v.play();if(id!==epoch)return;clearState()
 timer=setInterval(()=>{if(!start&&v.readyState>=2)frame(v,v.videoWidth,v.videoHeight)},1000)
@@ -43,11 +43,79 @@ let n=prompt('输入牌名保存样本，留空仅匹配，取消放弃框选')
 if(n!==null){boxes.push([x,y,w,h]);boxes.sort((a,b)=>a[0]-b[0]);if(n.trim()){let t=tiny.getContext('2d');t.drawImage(raw,x,y,w,h,0,0,32,24);bank.push([t.getImageData(0,0,32,24).data.filter((_,i)=>i%4!=3),n.trim()])}}}draw()}
 $('reset').onclick=()=>{boxes=[];draw()};$('wipe').onclick=()=>{bank=[];draw()}
 $('take').onclick=()=>{if(guess.length){$('hand').value=guess.join(' ');stale()}}
-$('sample').onclick=()=>{stop();boxes=[];guess=[];c.hidden=true;$('status').textContent='模拟局面 · 无截图';['农民','自己出牌',2,4,'杀 闪 桃 无中生有 决斗','队友剩 1 点体力，地主 3 点体力，手牌 4 张'].forEach((x,i)=>$(['role','phase','hp','maxhp','hand','info'][i]).value=x);$('go').click()}
+$('sample').onclick=()=>{stop();discard();clearState();boxes=[];guess=[];c.hidden=true;$('status').textContent='模拟局面 · 无截图';['农民','自己出牌',2,4,'杀 闪 桃 无中生有 决斗','队友剩 1 点体力，地主 3 点体力，手牌 4 张'].forEach((x,i)=>$(['role','phase','hp','maxhp','hand','info'][i]).value=x);$('go').click()}
 
 function readState() {
-  const fields = ['role','phase','hp','maxhp','hand']
+  const fields = ['role','phase','hp','maxhp','hand','quota','reach','info']
   return Object.fromEntries(fields.map(key => [key, $(key).value.trim()]))
 }
 $('go').onclick=()=>{$('out').textContent='本次核对结果 · '+$('phase').value+'\n'+advise(readState())}
-$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充'][i]+'：'+$(k).value).join('\n');q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
+$('copy').onclick=async()=>{let q=$('promptbox');q.value='请按三国杀移动版斗地主分析截图。先核对牌名和技能，区分可见事实与推测，不猜暗牌。先给当前一步及目标，再给理由、备选、风险和需要重新判断的条件。信息不足时指出缺项。\n'+['role','phase','hp','maxhp','hand','info','quota','reach'].map((k,i)=>['身份','阶段','体力','上限','手牌','补充','剩余出杀次数','合法杀目标'][i]+'：'+$(k).value).join('\n');q.hidden=false;q.select();try{await navigator.clipboard.writeText(q.value);$('out').textContent='已复制文字，请另附截图。'}catch{$('out').textContent='请手动复制下方文字并附截图。'}}
+
+const records=[]
+const labels={role:'身份',phase:'阶段',hp:'体力',maxhp:'上限',hand:'手牌',quota:'出杀余量',reach:'合法杀目标',info:'补充'}
+const describe=state=>Object.entries(labels).map(([key,name])=>name+'：'+(state[key]||'未知')).join(' · ')
+let candidate,revision=0,ready=false
+function discard(){
+  revision++
+  candidate=null
+  $('apply').hidden=true
+  $('result').textContent=''
+  $('ai').disabled=!ready
+}
+$('save').onclick=()=>{
+  const state=readState()
+  if((state.role==='地主'&&state.phase==='队友濒死')||!state.role||!state.phase||!state.hand||!state.hp||!state.maxhp||/[?？]/.test(state.hand)
+    ||!Number.isInteger(+state.hp)||!Number.isInteger(+state.maxhp)||+state.maxhp<1||+state.hp>+state.maxhp
+    ||(+state.hp<=0)!==(state.phase==='自己濒死')||state.info.length+state.hand.length>2000){
+    $('history').textContent='请核对身份、阶段、体力、手牌，手牌和补充合计限 2000 字。'
+    return
+  }
+  records.push(state)
+  if(records.length>5)records.shift()
+  $('history').textContent=records.map((item,i)=>(i+1)+'. '+describe(item)).join('\n')
+}
+$('newgame').onclick=()=>{
+  stop();discard();clearState()
+  records.length=0
+  $('history').textContent=''
+  $('promptbox').value=''
+  c.hidden=true
+  raw.width=c.width=0
+  boxes=[];guess=[];start=null
+  $('status').textContent='新对局 · 等待截图'
+}
+fetch('/config').then(res=>res.json()).then(cfg=>{
+  ready=cfg.ready
+  $('provider').textContent=ready?cfg.model+' · '+cfg.url:'本地模式 · 配置 SGS_API_KEY、SGS_MODEL 和 SGS_BASE_URL 后重启。'
+  $('ai').disabled=!ready
+}).catch(()=>{$('provider').textContent='本地模式 · 请用 npm start 启动'})
+$('ai').onclick=async()=>{
+  if(c.hidden||!raw.width){$('result').textContent='请先导入截图。';return}
+  stop();discard()
+  const id=revision
+  $('ai').disabled=true
+  $('result').textContent='正在分析当前帧…'
+  try{
+    const snap=document.createElement('canvas')
+    const scale=Math.min(1,2048/Math.max(raw.width,raw.height))
+    snap.width=Math.max(1,Math.round(raw.width*scale))
+    snap.height=Math.max(1,Math.round(raw.height*scale))
+    snap.getContext('2d').drawImage(raw,0,0,snap.width,snap.height)
+    const response=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({image:snap.toDataURL('image/jpeg',0.9),history:records})})
+    const data=await response.json()
+    if(id!==revision)return
+    if(!response.ok){$('result').textContent=data.error;return}
+    candidate=data.state
+    $('result').textContent='识别草稿 · 请核对\n'+describe(candidate)+'\n\n模型建议（未经规则验证）\n'+data.advice
+    $('apply').hidden=false
+  }catch{if(id===revision)$('result').textContent='本地服务连接失败，请重试。'}
+  finally{if(id===revision)$('ai').disabled=!ready}
+}
+$('apply').onclick=()=>{
+  if(!candidate)return
+  for(const key of Object.keys(labels))$(key).value=candidate[key]
+  $('apply').hidden=true
+  stale()
+}
